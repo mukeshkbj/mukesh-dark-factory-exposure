@@ -298,8 +298,9 @@ class TestDays(Base):
         self.assertEqual(release("p", "1.1.0", day=10)[0], 201)
 
     def test_stale_precedes_state_errors(self):
-        release("p", "1.0.0", day=10)
+        release("p", "1.0.0", day=30)
         err(self, release("p", "1.0.0", day=2), 409, "stale_time")  # not already_released
+        # stage 4: a scan may be up to 14 days late; 28 days late is stale before unknown_release
         err(self, scan("d1", [("nope", "1.0.0")], day=2), 409, "stale_time")  # not unknown_release
         err(self, call("POST", "/advisories/none/exploited", FEED, {"day": 2}), 404, "not_found")
 
@@ -316,7 +317,7 @@ class TestDays(Base):
         self.assertEqual(call("GET", "/summary", OPS)[1]["day"], 6)
 
     def test_plan_and_scan_and_change_days_stale(self):
-        release("p", "1.0.0", day=10)
+        release("p", "1.0.0", day=30)   # stage 4: scans may be 14 days late, so make the gap larger
         err(self, scan("d1", [], day=3), 409, "stale_time")
         err(self, call("POST", "/deployments/d1/changes", OPS, {"day": 3, "criticality": 2}), 409, "stale_time")
         err(self, call("POST", "/plans", OPS, {"day": 3, "slots": 1}), 409, "stale_time")

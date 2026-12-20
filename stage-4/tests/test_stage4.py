@@ -115,7 +115,7 @@ class TestAdvisoryRecord(Base):
 
     def test_exposure_record_has_accepted_until(self):
         rel("libz", "1.0.0"); adv("A1", "libz", [rng()], sev=10)
-        scan("e00", [("libz", "1.0.0")], day=1)
+        scan("d1", [("libz", "1.0.0")], day=1)
         e = exps()[1]["exposures"][0]
         self.assertEqual(e["accepted_until"], None)
         self.assertEqual(set(e), {"deployment_id", "advisory_id", "ecosystem", "package", "version", "opened_day",
@@ -185,8 +185,8 @@ class TestAmendments(Base):
         self.assertEqual(adv_get("A1")[1]["advisory"]["withdrawn_day"], 20)
 
     def test_amendment_closes_exposure_and_history_keeps_it(self):
-        amend("A1", 5, [rng("1.1.0", "1.3.0")])        # e00 (1.0.0) falls out
-        self.assertEqual(exps()[1]["exposures"], [])
+        amend("A1", 5, [rng("1.1.0", "1.3.0")])        # e00 (1.0.0) falls out, e01 (1.2.0) comes in
+        self.assertEqual(short(exps()), [("e01", "A1", 5, 95)])
         self.assertEqual(short(exps("?as_of=4")), [("e00", "A1", 2, 92)])
         self.assertEqual(short(exps("?as_of=5")), [("e01", "A1", 5, 95)])
 
