@@ -427,7 +427,10 @@ class State:
                 low = max(low, self.floor)
             if body["day"] < low:
                 raise ApiError(409, "stale_time")
+            n_ev = len(self.events)
             status, resp = getattr(self, "do_" + name)(params, body)
+            if len(self.events) == n_ev:      # every accepted request has a place in the order
+                self.emit({"kind": "noop", "day": body["day"]})
             self.max_day = max(self.max_day, body["day"])
         except ApiError as ex:
             status, resp = ex.status, err(ex.code, ex.message)
