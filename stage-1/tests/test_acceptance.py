@@ -1182,6 +1182,108 @@ class TestMisc(Base):
         self.assertLessEqual(len(p["plan"]["upgrades"]), 1000)
 
 
+class TestUnhashableInputs(Base):
+    """Lists/objects/None/bool where ids, names, versions, windows, tokens belong must be
+    422 validation_failed (never 5xx, never a dropped connection)."""
+    BAD = [[1], {"a": 1}, [], {}, None, True, 1.5, [[1]], ["a"], [{"a": 1}]]
+
+    def v422(self, resp):
+        self.assertEqual(resp[0], 422, resp)
+        self.assertEqual(resp[1]["error"]["code"], "validation_failed")
+
+    def test_reset(self):
+        for bad in self.BAD:
+            for path in (("teams", 0, "team_id"), ("teams", 0, "token"), ("deployments", 0, "deployment_id"),
+                         ("deployments", 0, "team_id"), ("deployments", 0, "criticality"),
+                         ("deployments", 0, "windows"), ("feed_token",), ("scanner_token",), ("ops_token",)):
+                c = json.loads(json.dumps(DEFAULT))
+                o = c
+                for k in path[:-1]:
+                    o = o[k]
+                o[path[-1]] = bad
+                if path[-1] == "windows" and bad == [1]:
+                    continue  # a valid window list
+                s, r = call("POST", "/_test/reset", body=c, key=None, timeout=10)
+                self.assertEqual(s, 422, (path, bad, s, r))
+        for w in ([[1]], [{"a": 1}], [None], [True], [1.5], ["1"], [0, [1]]):
+            c = json.loads(json.dumps(DEFAULT)); c["deployments"][0]["windows"] = w
+            self.assertEqual(call("POST", "/_test/reset", body=c, key=None, timeout=10)[0], 422, w)
+        for raw in ('[]', '"x"', '1', 'null', '{"teams": [[]], "deployments": [], "feed_token": "a", '
+                    '"scanner_token": "b", "ops_token": "c"}',
+                    '{"teams": [], "deployments": [[]], "feed_token": "a", "scanner_token": "b", "ops_token": "c"}'):
+            self.assertEqual(call("POST", "/_test/reset", raw=raw, key=None, timeout=10)[0], 422, raw)
+        self.assertEqual(call("GET", "/health", key=None)[0], 200)
+
+    def test_releases_advisories(self):
+        for bad in self.BAD:
+            for k in ("package", "version", "day"):
+                b = {"package": "p", "version": "1.0.0", "day": 0}; b[k] = bad
+                self.v422(call("POST", "/releases", FEED, b))
+            for k in ("advisory_id", "package", "ranges", "severity", "likelihood", "day"):
+                b = {"advisory_id": "A", "package": "p", "ranges": [rng()], "severity": 1, "likelihood": 1, "day": 0}
+                b[k] = bad
+                self.v422(call("POST", "/advisories", FEED, b))
+            for k in ("introduced", "fixed"):
+                r = rng(); r[k] = bad
+                if bad is None:
+                    continue
+                self.v422(advisory("A", "p", [r]))
+
+    def test_exploited_scans_changes_plans_tokens(self):
+        release("p", "1.0.0")
+        advisory("A1", "p", [rng()])
+        for bad in self.BAD:
+            self.v422(call("POST", "/advisories/A1/exploited", FEED, {"day": bad}))
+            for k in ("day", "packages"):
+                b = {"day": 1, "packages": []}; b[k] = bad
+                if k == "packages" and bad == []:
+                    continue  # valid empty scan
+                self.v422(call("POST", "/deployments/d1/scans", SCAN, b))
+            for k in ("package", "version"):
+                e = {"package": "p", "version": "1.0.0"}; e[k] = bad
+                self.v422(call("POST", "/deployments/d1/scans", SCAN, {"day": 1, "packages": [e]}))
+            self.v422(call("POST", "/deployments/d1/scans", SCAN, {"day": 1, "packages": [bad]}))
+            for k in ("day", "criticality", "windows"):
+                b = {"day": 1, "criticality": 2, "windows": [1]}; b[k] = bad
+                if k == "windows" and bad == [1]:
+                    continue
+                self.v422(call("POST", "/deployments/d1/changes", OPS, b))
+            for k in ("day", "slots"):
+                b = {"day": 1, "slots": 1}; b[k] = bad
+                self.v422(call("POST", "/plans", OPS, b))
+            for k in ("team_id", "token", "day"):
+                b = {"team_id": "t1", "token": "nt", "day": 1}; b[k] = bad
+                self.v422(call("POST", "/tokens", OPS, b))
+            for k in ("role", "feed", "scanner"):
+                if bad is True and k != "role":
+                    continue
+                b = {"token": "nt", "day": 1}; b[k] = bad
+                s, r = call("POST", "/tokens", OPS, b)
+                self.assertEqual(s, 422, (k, bad, s, r))
+        for w in ([[1]], [{"a": 1}], [None], [True], ["1"], [1.5], [1, [2]]):
+            self.v422(call("POST", "/deployments/d1/changes", OPS, {"day": 1, "windows": w}))
+        # still alive and consistent
+        self.assertEqual(call("GET", "/deployments/d1", OPS)[0], 200)
+
+    def test_import_and_query_garbage(self):
+        for raw in ('[[]]', '{"a": [[]]}', '{"teams": [[1]]}', '1', '{"teams": {}, "deployments": {}}'):
+            s, r = call("POST", "/_test/import", raw=raw, key=None, timeout=10)
+            self.assertEqual(s, 422, raw)
+        for q in ("?deployment_id=%5B1%5D", "?deployment_id=%7B%7D"):
+            self.assertIn(exposures(q=q)[0], (404, 422))
+        for q in ("?limit=%5B1%5D", "?limit=%7B%7D", "?after=%5B1%5D/x"):
+            self.assertEqual(exposures(q=q)[0], 422)
+        self.assertEqual(call("GET", "/health", key=None)[0], 200)
+
+    def test_idempotency_key_garbage_and_odd_bodies(self):
+        for raw in ('[[1]]', '{"package": [1]}', '"s"', '123', 'true', '{"a":'):
+            s, r = call("POST", "/releases", FEED, raw=raw)
+            self.assertEqual(s, 422, raw)
+        for key in ("a" * 201, ""):
+            s, r = call("POST", "/releases", FEED, {"package": "p", "version": "1.0.0", "day": 0}, key=key)
+            self.assertIn(s, (422,), key)
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if "--url" in args:
