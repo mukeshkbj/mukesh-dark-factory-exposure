@@ -7,11 +7,11 @@ A four-seat band in Band Desktop: a lead that plans and routes work, a builder t
 | | |
 |---|---|
 | Stages reached | 4 of 4 implemented and accepted by the reviewer (official scores unknown until judging) |
-| Elapsed time | 28 min 52 s from dispatch (12:47:56 UTC) to the lead's final report (13:16:48 UTC), 20 Dec 2026. The last seat message was at 13:17:53 UTC. Official delivery time is read from `room.json`. |
+| Elapsed time | 28 min 52 s from dispatch (12:47:56 UTC) to the lead's final report (13:16:48 UTC), 20 Dec 2026. In `room.json`, seat events run from 12:45:57 (seats joining) to 13:17:53 UTC, about 32 minutes. |
 | Human input | One dispatch message naming the four spec files. Nothing after it. |
 | Shipped checks | Operator re-ran `harness run` after the run on the final revision: stages 1–4 pass in host mode and in isolated mode (logs kept; two host runs were repeated after a Docker Desktop port-forward error before any test ran) |
 | Commits | 15 seat commits; 2 operator commits (setup: mandates and `.gitignore`; packaging: `usage.json`, docs, `room.json`). No operator commit touches `stage-N/`. |
-| Room | `exposure-run`, owned by `@lead`, with the other 3 seats and the human account (which posted only the dispatch); 880 room events, 45 text messages |
+| Room | `exposure-run`, owned by `@lead`, with the other 3 seats and the human account (which posted only the dispatch). `room.json`: 689 events, 45 text messages (lead 20, tester 11, reviewer 7, builder 6, human 1), 273 tool calls |
 
 ## Seats
 
