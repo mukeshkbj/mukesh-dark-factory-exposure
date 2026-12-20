@@ -1,0 +1,633 @@
+{
+ "export": {
+  "entries": [
+   {
+    "a": {},
+    "b": {
+     "day": 1,
+     "package": "libz",
+     "version": "1.0.0"
+    },
+    "c": "feed",
+    "k": "R1",
+    "n": "releases",
+    "p": "/releases"
+   },
+   {
+    "a": {},
+    "b": {
+     "day": 1,
+     "package": "libz",
+     "version": "1.2.0"
+    },
+    "c": "feed",
+    "k": "R2",
+    "n": "releases",
+    "p": "/releases"
+   },
+   {
+    "a": {},
+    "b": {
+     "day": 2,
+     "package": "libz",
+     "version": "1.10.0"
+    },
+    "c": "feed",
+    "k": "R3",
+    "n": "releases",
+    "p": "/releases"
+   },
+   {
+    "a": {},
+    "b": {
+     "day": 2,
+     "package": "libz",
+     "version": "1.2.0"
+    },
+    "c": "feed",
+    "k": "R4",
+    "n": "releases",
+    "p": "/releases"
+   },
+   {
+    "a": {},
+    "b": {
+     "advisory_id": "A1",
+     "day": 2,
+     "likelihood": 100,
+     "package": "libz",
+     "ranges": [
+      {
+       "fixed": "1.2.0",
+       "introduced": "1.0.0"
+      }
+     ],
+     "severity": 75
+    },
+    "c": "feed",
+    "k": "AD1",
+    "n": "advisories",
+    "p": "/advisories"
+   },
+   {
+    "a": {
+     "deployment_id": "d1"
+    },
+    "b": {
+     "day": 3,
+     "packages": [
+      {
+       "package": "libz",
+       "version": "1.0.0"
+      }
+     ]
+    },
+    "c": "scanner",
+    "k": "S1",
+    "n": "scans",
+    "p": "/deployments/d1/scans"
+   },
+   {
+    "a": {
+     "deployment_id": "d3"
+    },
+    "b": {
+     "day": 3,
+     "packages": [
+      {
+       "package": "libz",
+       "version": "1.2.0"
+      }
+     ]
+    },
+    "c": "scanner",
+    "k": "S2",
+    "n": "scans",
+    "p": "/deployments/d3/scans"
+   },
+   {
+    "a": {
+     "advisory_id": "A1"
+    },
+    "b": {
+     "day": 4
+    },
+    "c": "feed",
+    "k": "EX1",
+    "n": "exploited",
+    "p": "/advisories/A1/exploited"
+   },
+   {
+    "a": {
+     "deployment_id": "d2"
+    },
+    "b": {
+     "criticality": 4,
+     "day": 5
+    },
+    "c": "ops",
+    "k": "C1",
+    "n": "changes",
+    "p": "/deployments/d2/changes"
+   },
+   {
+    "a": {},
+    "b": {
+     "day": 5,
+     "team_id": "t1",
+     "token": "rot-t1"
+    },
+    "c": "ops",
+    "k": "TK1",
+    "n": "tokens",
+    "p": "/tokens"
+   },
+   {
+    "a": {},
+    "b": {
+     "day": 7,
+     "slots": 3
+    },
+    "c": "ops",
+    "k": "P1",
+    "n": "plans",
+    "p": "/plans"
+   },
+   {
+    "a": {},
+    "b": {
+     "day": 6,
+     "package": "libz",
+     "version": "1.3.0"
+    },
+    "c": "feed",
+    "k": "R5",
+    "n": "releases",
+    "p": "/releases"
+   }
+  ],
+  "format": "exposure-export-1",
+  "reset": {
+   "deployments": [
+    {
+     "criticality": 3,
+     "deployment_id": "d1",
+     "team_id": "t1",
+     "windows": [
+      0,
+      3
+     ]
+    },
+    {
+     "criticality": 1,
+     "deployment_id": "d2",
+     "team_id": "t1",
+     "windows": [
+      1
+     ]
+    },
+    {
+     "criticality": 5,
+     "deployment_id": "d3",
+     "team_id": "t2",
+     "windows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   ],
+   "feed_token": "tok-feed",
+   "ops_token": "tok-ops",
+   "scanner_token": "tok-scan",
+   "teams": [
+    {
+     "team_id": "t1",
+     "token": "tok-t1"
+    },
+    {
+     "team_id": "t2",
+     "token": "tok-t2"
+    }
+   ]
+  }
+ },
+ "replays": [
+  {
+   "body": {
+    "day": 1,
+    "package": "libz",
+    "version": "1.0.0"
+   },
+   "key": "R1",
+   "method": "POST",
+   "path": "/releases",
+   "response": {
+    "release": {
+     "day": 1,
+     "package": "libz",
+     "version": "1.0.0"
+    }
+   },
+   "status": 201,
+   "token": "tok-feed"
+  },
+  {
+   "body": {
+    "day": 1,
+    "package": "libz",
+    "version": "1.2.0"
+   },
+   "key": "R2",
+   "method": "POST",
+   "path": "/releases",
+   "response": {
+    "release": {
+     "day": 1,
+     "package": "libz",
+     "version": "1.2.0"
+    }
+   },
+   "status": 201,
+   "token": "tok-feed"
+  },
+  {
+   "body": {
+    "day": 2,
+    "package": "libz",
+    "version": "1.10.0"
+   },
+   "key": "R3",
+   "method": "POST",
+   "path": "/releases",
+   "response": {
+    "release": {
+     "day": 2,
+     "package": "libz",
+     "version": "1.10.0"
+    }
+   },
+   "status": 201,
+   "token": "tok-feed"
+  },
+  {
+   "body": {
+    "day": 2,
+    "package": "libz",
+    "version": "1.2.0"
+   },
+   "key": "R4",
+   "method": "POST",
+   "path": "/releases",
+   "response": {
+    "error": {
+     "code": "already_released",
+     "message": "already_released"
+    }
+   },
+   "status": 409,
+   "token": "tok-feed"
+  },
+  {
+   "body": {
+    "advisory_id": "A1",
+    "day": 2,
+    "likelihood": 100,
+    "package": "libz",
+    "ranges": [
+     {
+      "fixed": "1.2.0",
+      "introduced": "1.0.0"
+     }
+    ],
+    "severity": 75
+   },
+   "key": "AD1",
+   "method": "POST",
+   "path": "/advisories",
+   "response": {
+    "advisory": {
+     "advisory_id": "A1",
+     "exploited_day": null,
+     "likelihood": 100,
+     "package": "libz",
+     "published_day": 2,
+     "ranges": [
+      {
+       "fixed": "1.2.0",
+       "introduced": "1.0.0"
+      }
+     ],
+     "severity": 75
+    }
+   },
+   "status": 201,
+   "token": "tok-feed"
+  },
+  {
+   "body": {
+    "day": 3,
+    "packages": [
+     {
+      "package": "libz",
+      "version": "1.0.0"
+     }
+    ]
+   },
+   "key": "S1",
+   "method": "POST",
+   "path": "/deployments/d1/scans",
+   "response": {
+    "deployment": {
+     "criticality": 3,
+     "deployment_id": "d1",
+     "last_scan_day": 3,
+     "packages": [
+      {
+       "package": "libz",
+       "version": "1.0.0"
+      }
+     ],
+     "team_id": "t1",
+     "windows": [
+      0,
+      3
+     ]
+    }
+   },
+   "status": 200,
+   "token": "tok-scan"
+  },
+  {
+   "body": {
+    "day": 3,
+    "packages": [
+     {
+      "package": "libz",
+      "version": "1.2.0"
+     }
+    ]
+   },
+   "key": "S2",
+   "method": "POST",
+   "path": "/deployments/d3/scans",
+   "response": {
+    "deployment": {
+     "criticality": 5,
+     "deployment_id": "d3",
+     "last_scan_day": 3,
+     "packages": [
+      {
+       "package": "libz",
+       "version": "1.2.0"
+      }
+     ],
+     "team_id": "t2",
+     "windows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "status": 200,
+   "token": "tok-scan"
+  },
+  {
+   "body": {
+    "day": 4
+   },
+   "key": "EX1",
+   "method": "POST",
+   "path": "/advisories/A1/exploited",
+   "response": {
+    "advisory": {
+     "advisory_id": "A1",
+     "exploited_day": 4,
+     "likelihood": 100,
+     "package": "libz",
+     "published_day": 2,
+     "ranges": [
+      {
+       "fixed": "1.2.0",
+       "introduced": "1.0.0"
+      }
+     ],
+     "severity": 75
+    }
+   },
+   "status": 200,
+   "token": "tok-feed"
+  },
+  {
+   "body": {
+    "criticality": 4,
+    "day": 5
+   },
+   "key": "C1",
+   "method": "POST",
+   "path": "/deployments/d2/changes",
+   "response": {
+    "deployment": {
+     "criticality": 4,
+     "deployment_id": "d2",
+     "last_scan_day": null,
+     "packages": [],
+     "team_id": "t1",
+     "windows": [
+      1
+     ]
+    }
+   },
+   "status": 200,
+   "token": "tok-ops"
+  },
+  {
+   "body": {
+    "day": 5,
+    "team_id": "t1",
+    "token": "rot-t1"
+   },
+   "key": "TK1",
+   "method": "POST",
+   "path": "/tokens",
+   "response": {
+    "token": {
+     "day": 5,
+     "team_id": "t1"
+    }
+   },
+   "status": 200,
+   "token": "tok-ops"
+  },
+  {
+   "body": {
+    "day": 7,
+    "slots": 3
+   },
+   "key": "P1",
+   "method": "POST",
+   "path": "/plans",
+   "response": {
+    "plan": {
+     "day": 7,
+     "slots": 3,
+     "upgrades": [
+      {
+       "deployment_id": "d1",
+       "package": "libz",
+       "version": "1.2.0"
+      }
+     ]
+    }
+   },
+   "status": 201,
+   "token": "tok-ops"
+  },
+  {
+   "body": {
+    "day": 6,
+    "package": "libz",
+    "version": "1.3.0"
+   },
+   "key": "R5",
+   "method": "POST",
+   "path": "/releases",
+   "response": {
+    "error": {
+     "code": "stale_time",
+     "message": "stale_time"
+    }
+   },
+   "status": 409,
+   "token": "tok-feed"
+  }
+ ],
+ "state": {
+  "adv": {
+   "advisory": {
+    "advisory_id": "A1",
+    "exploited_day": 4,
+    "likelihood": 100,
+    "package": "libz",
+    "published_day": 2,
+    "ranges": [
+     {
+      "fixed": "1.2.0",
+      "introduced": "1.0.0"
+     }
+    ],
+    "severity": 75
+   }
+  },
+  "d1": {
+   "deployment": {
+    "criticality": 3,
+    "deployment_id": "d1",
+    "last_scan_day": 3,
+    "packages": [
+     {
+      "package": "libz",
+      "version": "1.0.0"
+     }
+    ],
+    "team_id": "t1",
+    "windows": [
+     0,
+     3
+    ]
+   }
+  },
+  "d2": {
+   "deployment": {
+    "criticality": 4,
+    "deployment_id": "d2",
+    "last_scan_day": null,
+    "packages": [],
+    "team_id": "t1",
+    "windows": [
+     1
+    ]
+   }
+  },
+  "d3": {
+   "deployment": {
+    "criticality": 5,
+    "deployment_id": "d3",
+    "last_scan_day": 3,
+    "packages": [
+     {
+      "package": "libz",
+      "version": "1.2.0"
+     }
+    ],
+    "team_id": "t2",
+    "windows": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  "exposures": {
+   "exposures": [
+    {
+     "advisory_id": "A1",
+     "deployment_id": "d1",
+     "exploited": true,
+     "fix_by": 33,
+     "opened_day": 3,
+     "overdue": false,
+     "package": "libz",
+     "version": "1.0.0"
+    }
+   ],
+   "has_more": false
+  },
+  "summary": {
+   "day": 7,
+   "exploited_open": 1,
+   "open_exposures": 1,
+   "overdue": 0,
+   "risk": 2250
+  },
+  "team_d1": {
+   "deployment": {
+    "criticality": 3,
+    "deployment_id": "d1",
+    "last_scan_day": 3,
+    "packages": [
+     {
+      "package": "libz",
+      "version": "1.0.0"
+     }
+    ],
+    "team_id": "t1",
+    "windows": [
+     0,
+     3
+    ]
+   }
+  }
+ },
+ "tokens": {
+  "feed": "tok-feed",
+  "ops": "tok-ops",
+  "scanner": "tok-scan",
+  "t1": "rot-t1",
+  "t1_old": "tok-t1",
+  "t2": "tok-t2"
+ }
+}
