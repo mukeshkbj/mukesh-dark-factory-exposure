@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Exposure dashboard</title>
+<style>body{font-family:sans-serif;margin:1.5rem}.row{display:flex;gap:1rem;padding:.2rem 0;border-bottom:1px solid #ddd}.row span{min-width:8rem}[hidden]{display:none!important}#err{color:#b00020;margin:.5rem 0}</style>
+</head><body>
+<h1>Exposure dashboard</h1>
+<div>
+<label>Ops token <input data-testid="dashboard-token" type="text" autocomplete="off"></label>
+<button data-testid="dashboard-open" type="button">Open</button>
+<button data-testid="dashboard-refresh" type="button">Refresh</button>
+</div>
+<div id="err" data-testid="dashboard-error" role="alert" hidden></div>
+<div><label>Ecosystem
+<select data-testid="exposures-ecosystem">
+<option value="">All ecosystems</option><option value="plain">plain</option><option value="wren">wren</option><option value="heron">heron</option><option value="crane">crane</option>
+</select></label></div>
+<div id="fleet" hidden>
+<h2>Summary</h2>
+<dl>
+<dt>Day</dt><dd data-testid="summary-day"></dd>
+<dt>Open exposures</dt><dd data-testid="summary-open-exposures"></dd>
+<dt>Overdue</dt><dd data-testid="summary-overdue"></dd>
+<dt>Exploited open</dt><dd data-testid="summary-exploited-open"></dd>
+<dt>Risk</dt><dd data-testid="summary-risk"></dd>
+</dl>
+<h2>Exposures</h2>
+<div data-testid="exposures"></div>
+</div>
+<script>
+(function () {
+  var seq = 0;
+  function q(id) { return document.querySelector('[data-testid="' + id + '"]'); }
+  function fail() {
+    document.getElementById('fleet').hidden = true;
+    q('exposures').textContent = '';
+    ['day', 'open-exposures', 'overdue', 'exploited-open', 'risk'].forEach(function (k) {
+      q('summary-' + k).textContent = '';
+    });
+    var e = q('dashboard-error');
+    e.textContent = 'Access denied: the token is not the ops token.';
+    e.hidden = false;
+  }
+  function cell(row, id, text) {
+    var s = document.createElement('span');
+    s.setAttribute('data-testid', id);
+    s.textContent = text;
+    row.appendChild(s);
+  }
+  function load() {
+    var n = ++seq;
+    var h = { Authorization: 'Bearer ' + q('dashboard-token').value };
+    var eco = q('exposures-ecosystem').value;
+    var url = '/exposures?limit=50' + (eco ? '&ecosystem=' + encodeURIComponent(eco) : '');
+    Promise.all([fetch('/summary', { headers: h }), fetch(url, { headers: h })]).then(function (r) {
+      if (!r[0].ok || !r[1].ok) throw new Error('denied');
+      return Promise.all([r[0].json(), r[1].json()]);
+    }).then(function (d) {
+      if (n !== seq) return;
+      var s = d[0];
+      q('summary-day').textContent = String(s.day);
+      q('summary-open-exposures').textContent = String(s.open_exposures);
+      q('summary-overdue').textContent = String(s.overdue);
+      q('summary-exploited-open').textContent = String(s.exploited_open);
+      q('summary-risk').textContent = String(s.risk);
+      var box = q('exposures');
+      box.textContent = '';
+      d[1].exposures.forEach(function (x) {
+        var id = 'exposure-' + x.deployment_id + '/' + x.advisory_id;
+        var row = document.createElement('div');
+        row.className = 'row';
+        row.setAttribute('data-testid', id);
+        cell(row, id + '-package', x.ecosystem + ' ' + x.package);
+        cell(row, id + '-version', x.version);
+        cell(row, id + '-due', String(x.fix_by));
+        cell(row, id + '-state', x.exploited ? 'exploited' : x.overdue ? 'overdue' : 'open');
+        box.appendChild(row);
+      });
+      q('dashboard-error').hidden = true;
+      document.getElementById('fleet').hidden = false;
+    }).catch(function () { if (n === seq) fail(); });
+  }
+  q('dashboard-open').addEventListener('click', load);
+  q('dashboard-refresh').addEventListener('click', load);
+  q('exposures-ecosystem').addEventListener('change', function () {
+    if (!document.getElementById('fleet').hidden) load();
+  });
+})();
+</script>
+</body></html>
