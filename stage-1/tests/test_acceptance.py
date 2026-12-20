@@ -1010,33 +1010,43 @@ class TestTokens(Base):
         err(self, call("POST", "/tokens", OPS, {"team_id": "t1", "token": "n", "day": 2}), 409, "stale_time")
         self.assertEqual(call("POST", "/tokens", OPS, {"team_id": "t1", "token": "n", "day": 10})[0], 200)
 
-    def test_feed_and_scanner_rotation_tolerant(self):
-        # Spec text is ambiguous about the exact body shape; accept either common shape.
-        for who, old, mk in [("feed", FEED, "feed"), ("scanner", SCAN, "scanner")]:
-            new = "new-" + who
-            shapes = [{"role": who, "token": new, "day": 1},
-                      {"team_id": "t1", mk: True, "token": new, "day": 1},
-                      {"team_id": "t1", "role": who, "token": new, "day": 1}]
-            ok = False
-            for sh in shapes:
-                s, b = call("POST", "/tokens", OPS, sh)
-                if s == 200:
-                    ok = True
-                    break
-            if not ok:
-                self.skipTest("could not rotate %s with tried shapes" % who)
-            err(self, call("POST", "/releases" if who == "feed" else "/deployments/d1/scans", old,
-                           {"package": "p", "version": "1.0.0", "day": 1} if who == "feed"
-                           else {"day": 1, "packages": []}), 401, "unauthenticated")
-            if who == "feed":
-                self.assertEqual(call("POST", "/releases", new, {"package": "p", "version": "1.0.0", "day": 1})[0], 201)
-            else:
-                self.assertEqual(call("POST", "/deployments/d1/scans", new, {"day": 1, "packages": []})[0], 200)
+    def test_feed_and_scanner_rotation_shapes(self):
+        # lead decision: {"role":"feed"|"scanner"}, {"feed":true}, {"scanner":true}; team_id optional
+        # (known team else 404, ignored); answer {"token":{"team_id":null,"day":N}}
+        n = 0
+        for who, old in [("feed", FEED), ("scanner", SCAN)]:
+            for shape in (lambda t: {"role": who, "token": t, "day": 1},
+                          lambda t: {who: True, "token": t, "day": 1},
+                          lambda t: {who: True, "team_id": "t1", "token": t, "day": 1}):
+                n += 1
+                new = "rot-%s-%d" % (who, n)
+                s, b = call("POST", "/tokens", OPS, shape(new))
+                self.assertEqual((s, b), (200, {"token": {"team_id": None, "day": 1}}))
+                probe = ("/releases", {"package": "p%d" % n, "version": "1.0.0", "day": 1}) if who == "feed" \
+                    else ("/deployments/d1/scans", {"day": 1, "packages": []})
+                err(self, call("POST", probe[0], old, probe[1]), 401, "unauthenticated")
+                self.assertIn(call("POST", probe[0], new, probe[1])[0], (200, 201))
+                old = new
+        # team tokens unaffected
+        self.assertEqual(call("GET", "/deployments/d1", T1)[0], 200)
+
+    def test_feed_rotation_errors(self):
+        err(self, call("POST", "/tokens", OPS, {"feed": True, "team_id": "zz", "token": "q1", "day": 1}), 404, "not_found")
+        err(self, call("POST", "/tokens", OPS, {"feed": True, "scanner": True, "token": "q2", "day": 1}), 422, "validation_failed")
+        err(self, call("POST", "/tokens", OPS, {"role": "feed", "scanner": True, "token": "q3", "day": 1}), 422, "validation_failed")
+        err(self, call("POST", "/tokens", OPS, {"role": "bogus", "token": "q4", "day": 1}), 422, "validation_failed")
+        err(self, call("POST", "/tokens", OPS, {"role": "feed", "token": "q5", "day": 1, "zz": 1}), 422, "validation_failed")
+        err(self, call("POST", "/tokens", OPS, {"role": "feed", "token": T1, "day": 1}), 409, "token_taken")
+        self.assertEqual(call("POST", "/releases", FEED, {"package": "p", "version": "1.0.0", "day": 1})[0], 201)
+
+    def test_team_form_accepts_optional_role_team(self):
+        s, b = call("POST", "/tokens", OPS, {"team_id": "t1", "role": "team", "token": "rt1", "day": 1})
+        self.assertEqual((s, b), (200, {"token": {"team_id": "t1", "day": 1}}))
 
     def test_idempotency_key_survives_token_change(self):
         body = {"package": "p", "version": "1.0.0", "day": 0}
         r1 = call("POST", "/releases", FEED, body, key="KEEP")
-        call("POST", "/tokens", OPS, {"team_id": "t1", "token": "nf", "feed": True, "day": 0})
+        call("POST", "/tokens", OPS, {"feed": True, "token": "nf", "day": 0})
         s, _ = call("GET", "/summary", OPS)
         # whichever shape worked, rotate feed if still old token
         if call("POST", "/releases", FEED, {"package": "x", "version": "1.0.0", "day": 0})[0] == 401:
