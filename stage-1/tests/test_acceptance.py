@@ -1014,7 +1014,8 @@ class TestTokens(Base):
         # Spec text is ambiguous about the exact body shape; accept either common shape.
         for who, old, mk in [("feed", FEED, "feed"), ("scanner", SCAN, "scanner")]:
             new = "new-" + who
-            shapes = [{"team_id": "t1", mk: True, "token": new, "day": 1},
+            shapes = [{"role": who, "token": new, "day": 1},
+                      {"team_id": "t1", mk: True, "token": new, "day": 1},
                       {"team_id": "t1", "role": who, "token": new, "day": 1}]
             ok = False
             for sh in shapes:
