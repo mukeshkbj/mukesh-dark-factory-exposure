@@ -65,10 +65,12 @@ def v_int(v, lo, hi, what):
 
 
 def v_windows(v):
-    if not isinstance(v, list) or not v or len(set(v)) != len(v):
+    if not isinstance(v, list) or not v:
         raise bad("windows")
     for w in v:
         v_int(w, 0, 6, "windows")
+    if len(set(v)) != len(v):
+        raise bad("windows")
     return list(v)
 
 
@@ -112,7 +114,7 @@ def val_reset(b):
         if d["deployment_id"] in deps:
             raise bad("dup deployment")
         deps.add(d["deployment_id"])
-        if d["team_id"] not in teams:
+        if not isinstance(d["team_id"], str) or d["team_id"] not in teams:
             raise bad("team_id")
         v_int(d["criticality"], 1, 5, "criticality")
         v_windows(d["windows"])
@@ -192,9 +194,6 @@ def val_token(b, p):
                 raise bad("team_id")
         elif b[k] is not True:
             raise bad(k)
-        if (k == "feed" or b.get("role") == "feed" or k == "scanner"
-                or b.get("role") == "scanner") and "team_id" in b:
-            raise bad("team_id not allowed")
     elif "team_id" not in b:
         raise bad("team_id")
 
@@ -384,11 +383,13 @@ class State:
                 raise ApiError(404, "not_found", "team")
             caller = ("team", b["team_id"])
         else:
+            if "team_id" in b and b["team_id"] not in self.teams:
+                raise ApiError(404, "not_found", "team")
             caller = sel
         if b["token"] in self.ever:
             raise ApiError(409, "token_taken")
         self._settok(caller, b["token"])
-        return 200, {"token": {"team_id": b.get("team_id"), "role": sel,
+        return 200, {"token": {"team_id": b["team_id"] if sel == "team" else None,
                                "day": b["day"]}}
 
     def do_plans(self, p, b):
@@ -584,7 +585,12 @@ class H(BaseHTTPRequestHandler):
         S = STORE
         with S.lock:
             if path == "/_test/reset" and method == "POST":
-                st = State(val_reset(self.parse(raw)))
+                try:
+                    st = State(val_reset(self.parse(raw)))
+                except ApiError:
+                    raise
+                except Exception:
+                    raise bad("invalid reset")
                 S.state = st
                 S.write_base()
                 return 204, None
@@ -641,7 +647,12 @@ class H(BaseHTTPRequestHandler):
         if method == "GET":
             return self.read(st, name, role, caller, params, query)
         body = self.parse(raw)
-        val(body, params)
+        try:
+            val(body, params)
+        except ApiError:
+            raise
+        except Exception:
+            raise bad("invalid body")
         key = self.headers.get("Idempotency-Key")
         if key is None or not 1 <= len(key) <= 200:
             raise bad("Idempotency-Key")
