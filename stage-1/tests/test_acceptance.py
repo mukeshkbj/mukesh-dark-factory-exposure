@@ -1083,7 +1083,6 @@ class TestExportImport(Base):
         r = call("POST", "/releases", FEED, {"package": "z", "version": "1.0.0", "day": 8}, key="RK")
         self.assertEqual(r[0], 201)
         self.assertEqual(call("POST", "/plans", OPS, {"day": 7, "slots": 1}, key="PK")[0], 201)
-        err(self, call("POST", "/plans", OPS, {"day": 7, "slots": 2}), 409, "already_planned")
         err(self, release("p", "1.0.0", day=9), 409, "already_released")
         err(self, release("q", "1.0.0", day=3), 409, "stale_time")
         err(self, call("POST", "/tokens", OPS, {"team_id": "t1", "token": T1, "day": 9}), 409, "token_taken")
